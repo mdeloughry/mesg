@@ -3,10 +3,13 @@ package routes
 import (
 	"net/http"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/channel"
+	"app/handlers/node"
 	"app/handlers/socket"
 	"app/handlers/spike"
 	"app/handlers/welcome"
@@ -14,6 +17,11 @@ import (
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show)
+	route.Get("/.well-known/mesg-node", node.Key)
+
+	signedIn := route.Middleware(auth.Authenticate{})
+	signedIn.Get("/c/{channel}", channel.Show)
+	signedIn.Get("/c/{channel}/history", channel.History)
 	route.Handle("GET /ws", http.HandlerFunc(socket.Serve)).Timeout(0)
 
 	// TEMPORARY: browser signer check for #2, local only.

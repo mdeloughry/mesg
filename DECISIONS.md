@@ -144,6 +144,19 @@ The full spec is `docs/protocol.md`.
 - **Third parties need nothing of ours:** a test checks `ssh-keygen -Y verify` accepts an `nsig`.
 - **Open:** erasing a message's body breaks its signatures, so removal shows up as a gap. Decide how to mark removed messages before the compliance check (#12).
 
+## 2026-12-09 · The channel hub
+
+`hub` is plain Go: one goroutine per channel, started on first use. The live frames are in `docs/protocol.md`.
+
+- **Checks run outside the hub.** `Guard.Accept` (signature, key, clock, nonce) runs on the poster's goroutine. The hub goroutine only orders, signs, saves and fans out, so slow crypto never stalls a channel. A message saves even if its poster disconnects mid-way, since its nonce is already spent.
+- **Save, then fan out.** If the save fails, `seq` isn't used and the hub rereads the head next time. `time` is `max(now, last + 1 ms)`.
+- **Scrollback is read inside the hub goroutine,** so nothing falls between a joiner's history and its live events.
+- **Slow members are dropped, not waited for.** Each has a queue of 256 events. When it's full the member is removed and its socket closes with 1001, and the client resumes with `after=seq`. Closing the hubs closes every socket the same way, which is the 1001-on-shutdown from spike #1. Laravel Go v0.3.0 has no shutdown hook for services, though, so `Hubs.Close` isn't called on SIGTERM yet.
+- **Postgres backs up the guard:** `(channel, seq)` is the primary key, and `(uid, nonce)` is unique, because the in-memory nonce list forgets on restart. Messages reference `users.github_id` with `ON DELETE CASCADE`, so deleting an account erases its messages (and leaves gaps in history; see the node signatures entry).
+- **The node key** is an OpenSSH Ed25519 key at `MESG_NODE_KEY`, made with mode 0600 on first use. Back it up: history signed by a lost key can't be verified. Tests use a throwaway key.
+- **Until #4 and #6:** `users` has `github_id` and `login` but nothing fills them, and no key is approved (`noKeys`). So the socket refuses everyone (403) until login lands, and every post is refused until enrolment lands. The hub is tested with Go clients standing in for browsers.
+- **Not yet:** per-user rate limits (they belong in the hub, so every surface shares them).
+
 ## Open questions
 
 - **IRC-client users can't sign.** weechat/irssi users have no device key. Options: mark their messages unsigned, have the gateway sign with a per-user key it holds, or require mesg-aware clients. Decide in P2.

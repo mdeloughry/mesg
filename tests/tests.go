@@ -19,6 +19,7 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"FEATURE_STORE":        "memory",
 			"INERTIA_SSR":          "false",
 			"MAIL_MAILER":          "log",
+			"MESG_NODE_KEY":        "",
 			"OTEL_SDK_DISABLED":    "true",
 			"QUEUE_CONNECTION":     "sync",
 			"SEARCH_ENGINE":        "database",

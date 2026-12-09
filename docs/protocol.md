@@ -114,8 +114,26 @@ It exits 0 if all of that holds, 1 if anything is wrong (listing every problem),
 
 `protocol/testdata/history-v1.jsonl`, signed by the key in `protocol/testdata/node-v1.pub`, is a known-good example to test other implementations against.
 
+## Live connection
+
+A signed-in browser opens `GET /ws?channel=%23test&after=SEQ` (same origin only). Frames are JSON text, one object each, with its type in `t`.
+
+The server sends:
+
+| `t` | Fields | When |
+|---|---|---|
+| `welcome` | `channel`, `head` (last seq), `history` (messages after `after`, or the latest 100), `here`, `you`, `node_key` | First, once |
+| `msg` | `m`: a message as stored, with `seq` and `nsig` | Every accepted message, including your own |
+| `here` | `here`: `[{uid, account}]`, one per person | Someone arrives or leaves |
+| `error` | `nonce`, `error` | Your message with that nonce was refused |
+
+The client sends one kind of frame, `{"t": "post", "m": {...}}`, where `m` is the message's author fields plus `sig`.
+
+Nothing is skipped between `welcome` and the live frames. If the socket closes (including with 1001 when the client falls too far behind or the node restarts), reconnect with backoff and `after` set to the last `seq` seen.
+
+The node's key is also served at `GET /.well-known/mesg-node`, and a signed-in user can download a channel's full history from `GET /c/{name}/history` (JSON Lines).
+
 ## Not in v1 yet
 
-- **Where to get history and the node key.** The channel hub (#7) will serve both. Until then the verifier reads a file.
 - **Removing content.** A `redact` message is signed and permanent. Deleting the original's body (for erasure) would break its signature, so v1 history can't yet show a removed message as anything but a gap.
 - **Linked nodes** (P2): certificates for author keys, and relaying.
