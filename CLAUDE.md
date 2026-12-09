@@ -12,7 +12,7 @@ This is a for-fun learning project: learning Laravel Go, learning to build a pro
 
 - **Laravel Go, pinned to v0.3.0** (`go.laravel.com`, Go 1.27+). It's pre-1.0 and breaks APIs between releases, so never bump it casually. Read the upgrade guide first. Don't propose switching frameworks.
 - **Postgres** for data and the queue (no Redis in the beta).
-- **WebSockets:** our own handler mounted with `route.Handle`, with one goroutine per channel (the channel hub). **Don't use Reverb for chat delivery.** It's dev-only and its model bypasses our signing and ordering.
+- **WebSockets:** our own handler (`coder/websocket`) mounted with `route.Handle(...).Timeout(0)` (without `Timeout(0)` Laravel panics when the socket ends), with one goroutine per channel (the channel hub). **Don't use Reverb for chat delivery.** It's dev-only and its model bypasses our signing and ordering.
 - **Frontend:** React + TypeScript via Inertia, Tailwind. No SSR.
 - **Signing:** WebCrypto Ed25519 in the browser producing OpenSSH SSHSIG (sha512), verified in Go with `github.com/hiddeco/sshsig` v0.6.0, always with the namespace `mesg-v1`.
 - **Deploy:** our own multi-stage Dockerfile (amd64 + arm64) on Hetzner via Coolify.
