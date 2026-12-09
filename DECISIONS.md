@@ -126,4 +126,4 @@ The `protocol` package (plain Go, no framework imports) holds this. Golden vecto
 
 - **IRC-client users can't sign.** weechat/irssi users have no device key. Options: mark their messages unsigned, have the gateway sign with a per-user key it holds, or require mesg-aware clients. Decide in P2.
 - **How IRC clients display `#chan@host`.** It's a legal channel name, but it hasn't been checked in weechat, irssi or HexChat yet.
-- **Real-browser check** of the signer in Safari, Firefox and Chrome. Only tested in Node's WebCrypto so far. Do it in P0.
+- **Real-browser check:** Chrome 158 and Safari 27 on macOS pass everything (`docs/research/browser-signing.md`). Firefox is still to run, and so is iOS Safari, which needs HTTPS (#10). The local-only `/_spike/signer` page stays until both are done.

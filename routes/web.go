@@ -8,12 +8,19 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/socket"
+	"app/handlers/spike"
 	"app/handlers/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show)
 	route.Handle("GET /ws", http.HandlerFunc(socket.Serve)).Timeout(0)
+
+	// TEMPORARY: browser signer check for #2, local only.
+	if cfg.App.Env == config.Local {
+		route.Get("/_spike/signer", spike.Show)
+		route.Handle("POST /_spike/signer", http.HandlerFunc(spike.Verify))
+	}
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)

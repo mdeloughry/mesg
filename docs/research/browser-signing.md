@@ -190,9 +190,29 @@ export async function sshsig(priv: CryptoKey, pub: CryptoKey, message: Uint8Arra
 
 In Go, verify with `sshsig.Unarmor` followed by `sshsig.Verify(bytes.NewReader(msg), sig, pub, sshsig.HashSHA512, "mesg-chat")`. If you want to accept sha256 as well, check `sig.HashAlgorithm` against an allow-list and pass that in.
 
+## Real-browser results (2026-12-09)
+
+The signer now lives in `resources/js/lib/signer.ts`. A local-only page (`/_spike/signer`, in `handlers/spike` and `resources/js/pages/spike/Signer.tsx`) runs this check. For each of Ed25519 and P-256, the page:
+
+- makes a non-extractable key pair and stores it in IndexedDB
+- checks that `exportKey('pkcs8')` is refused
+- checks its canonical bytes against `protocol/testdata/canonical-v1.json`
+- signs the four golden messages plus one live message, and has the server check each signature with `protocol.Guard` and with `ssh-keygen -Y verify` (OpenSSH 10.3p1)
+
+Reloading the page shows whether the stored key survives and still signs.
+
+| Browser | Ed25519 | P-256 | Key reused after reload | Export refused |
+|---|---|---|---|---|
+| Chrome 158, macOS | 5/5 guard, 5/5 ssh-keygen | 5/5, 5/5 | Yes | Yes |
+| Safari 27.0.1, macOS | 5/5, 5/5 | 5/5, 5/5 | Yes | Yes |
+| Firefox, macOS | not yet run | | | |
+| Safari, iOS | not yet run: needs HTTPS, since a LAN IP over http isn't a secure context. Check when deployed (#10) | | | |
+
+All golden vectors matched byte for byte in both browsers. Before the browsers, the same `signer.ts` was run in Node 26 against the server, with the same results.
+
 ## Unknowns / couldn't verify
 
-- **Real browsers not tested.** I ran the sketch only in Node's WebCrypto, not in Chrome, Firefox or Safari. Byte layout and API shapes are the same, but run a quick smoke test in each browser.
+- **Real browsers:** Chrome and Safari on macOS now pass (see above). Firefox and iOS Safari are still to run.
 - **Safari 7-day cap vs `persist()`.** No WebKit primary source says whether a granted `persist()` exempts a site from the 7-day cap.
 - **IndexedDB `CryptoKey` survival across browser updates and profile sync.** I know of no primary source on this. Keys should be treated as device-bound and never synced.
 - **Firefox private browsing.** The release in which IndexedDB was turned on by default could not be pinned down [S11].
