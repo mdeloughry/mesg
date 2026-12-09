@@ -102,6 +102,16 @@ Trade-off accepted: a silently enrolled key is only as strong as the session, th
 
 Made with `laravel new app --go` (Laravel CLI 0.5.2; 0.3.0 can't create Go apps). `AGENTS.md` and `.agents/skills/` stay exactly as generated, our `CLAUDE.md` imports `AGENTS.md` and overrides it where they disagree, and `.claude/skills` is a symlink to `.agents/skills`. Upgrades then show up as a plain diff of Laravel's files. The Go module keeps the starter's name, `app`, to match the docs and skills.
 
+## 2026-12-09 · Spike #1: our own WebSockets work through Laravel Go's middleware
+
+Confirmed, so no SSE fallback. `github.com/coder/websocket` v1.8.16 mounted with `route.Handle("GET /ws", ...).Timeout(0)` upgrades through the full web stack (cookies, session, CSRF, `auth.Session`, Inertia), and `models.CurrentUser` works on connect. Checked with feature tests on a real listener, and by hand with a real session cookie, directly and behind nginx (read timeout 60 s), idle for 70 s. Coolify's Traefik wasn't tested (pulling the image was blocked), so check it when the Dockerfile (#10) is deployed.
+
+- **Always `Timeout(0)` on socket routes.** Without it the socket still lives past 30 s, but when it ends Laravel flushes the hijacked connection and panics in `web.(*state).finish` (v0.3.0). `net/http` recovers it, but it's a framework bug worth reporting upstream.
+- **Origin check:** `websocket.Accept` refuses an `Origin` that doesn't match `Host` (403), which stops cross-site socket hijacking. Keep it on and make sure the proxy passes `Host` through.
+- **Keepalive:** the server pings every 30 s, which keeps sockets open through proxy idle timeouts (Cloudflare's is 100 s).
+- **Shutdown drops sockets.** On SIGTERM the server exits within a second and clients get `EOF`, with no close frame, because `http.Server.Shutdown` doesn't track hijacked connections. Clients must reconnect with backoff and resume from their last `seq`. Later the hub should close sockets with 1001 (going away) on shutdown.
+- **Testing:** the in-process test client can't hijack, so socket tests run the app on `httptest.NewServer` and log users in with `auth.WithUser` after the web middleware, the same way `ActingAs` does.
+
 ## Open questions
 
 - **IRC-client users can't sign.** weechat/irssi users have no device key. Options: mark their messages unsigned, have the gateway sign with a per-user key it holds, or require mesg-aware clients. Decide in P2.
