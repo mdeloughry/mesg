@@ -26,7 +26,7 @@ import (
 	"app/protocol"
 )
 
-var update = flag.Bool("update", false, "rewrite testdata/canonical-v1.json")
+var update = flag.Bool("update", false, "rewrite the golden files in testdata")
 
 var now = time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 

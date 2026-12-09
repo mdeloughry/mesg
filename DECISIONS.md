@@ -134,6 +134,16 @@ The `protocol` package (plain Go, no framework imports) holds this. Golden vecto
 - Inertia's progress bar is off, because it injects an inline `<style>`.
 - Checked in headless Chromium (Playwright's Chrome for Testing) under both the production and dev policies: no violations, the page renders, Geist loads, and a same-origin WebSocket is allowed.
 
+## 2026-12-09 · Node signatures and a standalone verifier
+
+The full spec is `docs/protocol.md`.
+
+- **`nsig` is an SSHSIG** (sha512) in its own namespace, `mesg-node-v1`, so an author signature can't pass as a node signature or the other way round. It covers `mesg.node`, `msgid`, `seq`, `time`, `account`, the author's signed bytes and the author's raw SSHSIG. So the node vouches for exactly what the author signed, and for the `account` it saw, without the author signing a renamable login.
+- **No hash chain.** Contiguous `seq` under `nsig` already shows missing or reordered messages. A chain wouldn't stop the home node rewriting its own history either.
+- **History is JSON Lines in `seq` order.** `cmd/mesg-verify` imports only the `protocol` package and needs only the node's public key. It can't check that an author key belongs to a uid (only the home node knows), so it lists each uid's fingerprints.
+- **Third parties need nothing of ours:** a test checks `ssh-keygen -Y verify` accepts an `nsig`.
+- **Open:** erasing a message's body breaks its signatures, so removal shows up as a gap. Decide how to mark removed messages before the compliance check (#12).
+
 ## Open questions
 
 - **IRC-client users can't sign.** weechat/irssi users have no device key. Options: mark their messages unsigned, have the gateway sign with a per-user key it holds, or require mesg-aware clients. Decide in P2.

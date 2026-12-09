@@ -52,6 +52,12 @@ func Sign(m Signed, signer ssh.Signer) (string, error) {
 // in mesg's namespace, made with an allowed key type, and returns that key.
 // It doesn't check that the key belongs to m.UID: Guard.Accept does.
 func verify(m Signed, sig string) (ssh.PublicKey, error) {
+	return verifySSHSIG(m.Canonical(), sig, Namespace)
+}
+
+// verifySSHSIG checks that sig is a valid sha512 SSHSIG over payload in
+// namespace, made with an allowed key type, and returns that key.
+func verifySSHSIG(payload []byte, sig, namespace string) (ssh.PublicKey, error) {
 	if len(sig) > MaxSignature {
 		return nil, fmt.Errorf("%w: too long", ErrSignature)
 	}
@@ -68,9 +74,9 @@ func verify(m Signed, sig string) (ssh.PublicKey, error) {
 	if !allowedKeys[key.Type()] {
 		return nil, fmt.Errorf("%w: %s", ErrKeyType, key.Type())
 	}
-	// Namespace is a constant, never empty: sshsig.Verify would accept an
-	// empty one.
-	err = sshsig.Verify(bytes.NewReader(m.Canonical()), parsed, key, sshsig.HashSHA512, Namespace)
+	// Our namespaces are constants, never empty: sshsig.Verify would
+	// accept an empty one.
+	err = sshsig.Verify(bytes.NewReader(payload), parsed, key, sshsig.HashSHA512, namespace)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrSignature, err)
 	}
