@@ -122,6 +122,18 @@ The `protocol` package (plain Go, no framework imports) holds this. Golden vecto
 - **One entry point, `Guard.Accept`,** checks in this order: well formed, clock (±300 s), signature, key approved for that uid, then spends the nonce (kept for 11 minutes, keyed by uid). The nonce goes last, so a forged message can't burn a real one. Every surface (web, terminal, CI, gateway) calls it.
 - **Limits:** body up to 4096 bytes of UTF-8, channel up to 200 bytes with no spaces or control characters. `msg`, `me` and `react` need a body. `pin`, `redact` and `react` need a `reply`. `topic` can't have one.
 
+## 2026-12-09 · Content Security Policy with a per-request nonce
+
+`security.ContentSecurityPolicy` is global middleware, so every response gets a fresh nonce through `vite.WithCSPNonce`. The framework's Vite tags and error pages carry it. Production policy:
+
+`default-src 'self'; script-src 'nonce-…' 'strict-dynamic'; style-src 'self' 'nonce-…'; img-src 'self' data: https://avatars.githubusercontent.com; font-src 'self'; connect-src 'self'; form-action 'self' https://github.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'`
+
+- `form-action` allows github.com because Chrome applies it to redirects, and the GitHub login (#4) redirects there.
+- With `APP_ENV=local` only, the policy also allows the Vite dev server (`localhost:*`) and inline styles. Browsers ignore `'unsafe-inline'` when a nonce is present, so the dev `style-src` has no nonce.
+- Fonts are self-hosted (Geist and Geist Mono via `@fontsource-variable`), with no `fonts.bunny.net`.
+- Inertia's progress bar is off, because it injects an inline `<style>`.
+- Checked in headless Chromium (Playwright's Chrome for Testing) under both the production and dev policies: no violations, the page renders, Geist loads, and a same-origin WebSocket is allowed.
+
 ## Open questions
 
 - **IRC-client users can't sign.** weechat/irssi users have no device key. Options: mark their messages unsigned, have the gateway sign with a per-user key it holds, or require mesg-aware clients. Decide in P2.

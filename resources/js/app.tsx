@@ -3,7 +3,6 @@ import { createInertiaApp } from '@inertiajs/react';
 
 void createInertiaApp({
     serverHead: true,
-    progress: {
-        color: '#F53003',
-    },
+    // The progress bar injects an inline <style>, which the CSP refuses.
+    progress: false,
 });
