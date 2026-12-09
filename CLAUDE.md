@@ -1,5 +1,9 @@
 # mesg
 
+@AGENTS.md
+
+`AGENTS.md` and `.agents/skills/` are Laravel Go's generated guidance, kept unedited so upgrades diff cleanly. `.claude/skills` is a symlink to `.agents/skills`. Where this file and `AGENTS.md` disagree, this file wins.
+
 Live, IRC-style chat for developers. GitHub-only identity, signed messages, one home node per channel, bring-your-own nodes later. Read `PRODUCT.md` for what it is and isn't, and `DECISIONS.md` for what's settled and why. Research notes are in `docs/research/`.
 
 This is a for-fun learning project: learning Laravel Go, learning to build a product with AI, and building something fun. Keep process light.
@@ -12,8 +16,6 @@ This is a for-fun learning project: learning Laravel Go, learning to build a pro
 - **Frontend:** React + TypeScript via Inertia, Tailwind. No SSR.
 - **Signing:** WebCrypto Ed25519 in the browser producing OpenSSH SSHSIG (sha512), verified in Go with `github.com/hiddeco/sshsig` v0.6.0, always with the namespace `mesg-v1`.
 - **Deploy:** our own multi-stage Dockerfile (amd64 + arm64) on Hetzner via Coolify.
-
-The scaffold doesn't exist yet. When creating it with `laravel new app --go`, merge the framework's generated `CLAUDE.md`/`AGENTS.md` guidance into this file, and symlink `.claude/skills` to the generated `.agents/skills` so Claude Code loads Laravel Go's skills.
 
 ## Rules that always apply
 
@@ -32,4 +34,14 @@ UK English. Copy is dry and terminal-literate, and labels say plainly what they 
 
 ## Commands
 
-To be filled in once the app is scaffolded (run, test, build, migrate, queue worker).
+Needs Go 1.27+, Node, Postgres and the Laravel CLI 0.5+ (older CLIs can't make Go apps).
+
+- First run: `cp .env.example .env`, set `DATABASE_URL`, `createdb mesg`, `npm install`, `laravel key:generate`, `laravel migrate`
+- Dev (server + queue worker + Vite, hot reload): `laravel dev`
+- Test: `go test ./...` (tests use throwaway `mesg_test_N` copies, so the DB user must be able to create databases)
+- Vet / format Go: `go vet ./...` / `gofmt -w .`
+- Frontend checks: `npm run types:check` and `npm run check`
+- Migrate: `laravel migrate` (migrations are forward-only)
+- Build for production: `npm run build && go build -o app .`, then run `./app` with `public/` and `storage/` beside it
+- Queue worker: `./app queue:work`. Scheduler: `./app schedule:work`
+- Framework docs matching the pinned version: `sh .agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`
