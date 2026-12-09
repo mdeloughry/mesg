@@ -112,6 +112,16 @@ Confirmed, so no SSE fallback. `github.com/coder/websocket` v1.8.16 mounted with
 - **Shutdown drops sockets.** On SIGTERM the server exits within a second and clients get `EOF`, with no close frame, because `http.Server.Shutdown` doesn't track hijacked connections. Clients must reconnect with backoff and resume from their last `seq`. Later the hub should close sockets with 1001 (going away) on shutdown.
 - **Testing:** the in-process test client can't hijack, so socket tests run the app on `httptest.NewServer` and log users in with `auth.WithUser` after the web middleware, the same way `ActingAs` does.
 
+## 2026-12-09 · Author signatures: what's signed, how it's encoded, and the order of checks
+
+The `protocol` package (plain Go, no framework imports) holds this. Golden vectors are in `protocol/testdata/canonical-v1.json`, and the browser signer (#2) must produce the same bytes.
+
+- **The author signs** `v, channel, uid, client_time, nonce, kind, reply, body`. `account` (the GitHub login) travels with the message but isn't signed, because logins can be renamed. `uid` is signed, so a signature can't be re-attributed to another account. `msgid`, `time`, `seq` and `nsig` are added by the home node.
+- **Canonical bytes** use SSH wire encoding: strings are a big-endian uint32 length and then the bytes, integers are big-endian (`v` uint32, `uid` and `client_time` uint64). The bytes start with the intent string `mesg.msg`, so a message signature can't pass as any other payload in the `mesg-v1` namespace. The browser signer already has this `str()` helper. `client_time` is Unix milliseconds (`Date.now()`), and the nonce is 16 random bytes (base64url in JSON).
+- **Signatures on the wire** are the standard base64 of the SSHSIG blob (the body of `ssh-keygen -Y sign`'s PEM block), up to 1 KiB. Only sha512, only `ssh-ed25519` and `ecdsa-sha2-nistp256`. RSA and hardware (`sk-`) keys are refused for now.
+- **One entry point, `Guard.Accept`,** checks in this order: well formed, clock (±300 s), signature, key approved for that uid, then spends the nonce (kept for 11 minutes, keyed by uid). The nonce goes last, so a forged message can't burn a real one. Every surface (web, terminal, CI, gateway) calls it.
+- **Limits:** body up to 4096 bytes of UTF-8, channel up to 200 bytes with no spaces or control characters. `msg`, `me` and `react` need a body. `pin`, `redact` and `react` need a `reply`. `topic` can't have one.
+
 ## Open questions
 
 - **IRC-client users can't sign.** weechat/irssi users have no device key. Options: mark their messages unsigned, have the gateway sign with a per-user key it holds, or require mesg-aware clients. Decide in P2.
