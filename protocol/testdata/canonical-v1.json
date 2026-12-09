@@ -1,0 +1,58 @@
+[
+  {
+    "name": "plain message",
+    "message": {
+      "v": 1,
+      "channel": "#test",
+      "uid": 583231,
+      "client_time": 1796817600000,
+      "nonce": "q6urq6urq6urq6urq6urqw",
+      "kind": "msg",
+      "reply": "",
+      "body": "hello, world"
+    },
+    "canonical_hex": "000000086d6573672e6d736700000001000000052374657374000000000008e63f000001a25aacbe0000000010abababababababababababababababab000000036d7367000000000000000c68656c6c6f2c20776f726c64"
+  },
+  {
+    "name": "unicode reply on a remote channel",
+    "message": {
+      "v": 1,
+      "channel": "#go@mesg.sh",
+      "uid": 9919,
+      "client_time": 1796817600123,
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "kind": "me",
+      "reply": "mesg.sh:42",
+      "body": "waves 👋 — ça va?\nsecond line"
+    },
+    "canonical_hex": "000000086d6573672e6d7367000000010000000b23676f406d6573672e736800000000000026bf000001a25aacbe7b00000010000102030405060708090a0b0c0d0e0f000000026d650000000a6d6573672e73683a343200000022776176657320f09f918b20e2809420c3a7612076613f0a7365636f6e64206c696e65"
+  },
+  {
+    "name": "reaction",
+    "message": {
+      "v": 1,
+      "channel": "#test",
+      "uid": 1,
+      "client_time": 1,
+      "nonce": "_____________________w",
+      "kind": "react",
+      "reply": "mesg.sh:7",
+      "body": "+1"
+    },
+    "canonical_hex": "000000086d6573672e6d7367000000010000000523746573740000000000000001000000000000000100000010ffffffffffffffffffffffffffffffff000000057265616374000000096d6573672e73683a37000000022b31"
+  },
+  {
+    "name": "redaction without reason",
+    "message": {
+      "v": 1,
+      "channel": "#test",
+      "uid": 583231,
+      "client_time": 1796817600000,
+      "nonce": "EBEREBEREBEREBEREBEREA",
+      "kind": "redact",
+      "reply": "mesg.sh:42",
+      "body": ""
+    },
+    "canonical_hex": "000000086d6573672e6d736700000001000000052374657374000000000008e63f000001a25aacbe000000001010111110111110111110111110111110000000067265646163740000000a6d6573672e73683a343200000000"
+  }
+]
