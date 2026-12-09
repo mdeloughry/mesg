@@ -8,7 +8,7 @@ Live, IRC-style chat for developers. Sign in with GitHub, `/join` a channel and 
 
 Named after the Unix `mesg` command, which decides whether other people can message your terminal.
 
-> **Status: planning.** There's no code yet. This repo holds the product brief, the decisions made so far and the research behind them. The first build phase (P0) is next.
+> **Status: P0.** The Laravel Go app is scaffolded and nothing works yet. The product brief, decisions and research are in the docs below.
 
 ## The idea
 

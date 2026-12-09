@@ -98,6 +98,10 @@ Ergo (one Go binary that's an IRC server, services and bouncer, MIT) deliberatel
 
 Trade-off accepted: a silently enrolled key is only as strong as the session, the same risk as /dev/null's website. Signatures still stop relaying nodes forging or editing messages. Independent proof comes from the opt-in "verified on GitHub" badge and from SSH-signed terminal/CI posts. Alternative considered: no browser signing, with the home node signing for web users. It was rejected because author signatures are a core feature of the build and the groundwork for the badge.
 
+## 2026-12-09 · Scaffold: keep Laravel's agent guidance unedited
+
+Made with `laravel new app --go` (Laravel CLI 0.5.2; 0.3.0 can't create Go apps). `AGENTS.md` and `.agents/skills/` stay exactly as generated, our `CLAUDE.md` imports `AGENTS.md` and overrides it where they disagree, and `.claude/skills` is a symlink to `.agents/skills`. Upgrades then show up as a plain diff of Laravel's files. The Go module keeps the starter's name, `app`, to match the docs and skills.
+
 ## Open questions
 
 - **IRC-client users can't sign.** weechat/irssi users have no device key. Options: mark their messages unsigned, have the gateway sign with a per-user key it holds, or require mesg-aware clients. Decide in P2.
