@@ -3,13 +3,9 @@ package feature_test
 import (
 	"testing"
 
-	laravel "go.laravel.com"
-
 	"app/tests"
 )
 
-func TestTheWelcomePageRenders(t *testing.T) {
-	client := tests.New(t)
-
-	client.Get("/").AssertOK().AssertInertia("Welcome").AssertProp("laravelVersion", laravel.Version)
+func TestTheWelcomePageRendersForGuests(t *testing.T) {
+	tests.New(t).Get("/").AssertOK().AssertInertia("Welcome").AssertProp("user", nil)
 }

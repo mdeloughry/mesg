@@ -57,8 +57,14 @@ func Options() laravel.Options {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
+	var user any
+	if u := models.CurrentUser(r); u != nil {
+		user = map[string]any{"login": u.Login, "name": u.Name, "avatar": u.Avatar()}
+	}
+
 	return inertia.Props{
 		"name":   config.From(r).App.Name,
 		"status": r.Session().Get("status"),
+		"user":   user,
 	}, nil
 }

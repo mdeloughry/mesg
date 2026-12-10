@@ -65,11 +65,7 @@ func Serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unauthenticated.", http.StatusUnauthorized)
 		return
 	}
-	if user.GitHubID == nil || user.Login == nil {
-		http.Error(w, "Sign in with GitHub to chat.", http.StatusForbidden)
-		return
-	}
-	me := hub.Author{UID: *user.GitHubID, Account: *user.Login}
+	me := hub.Author{UID: user.GitHubID, Account: user.Login}
 
 	channel, err := services.From(r.Context()).Hubs.Get(r.URL.Query().Get("channel"))
 	if errors.Is(err, hub.ErrNoChannel) {

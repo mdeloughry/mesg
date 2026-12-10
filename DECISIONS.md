@@ -157,6 +157,15 @@ The full spec is `docs/protocol.md`.
 - **Until #4 and #6:** `users` has `github_id` and `login` but nothing fills them, and no key is approved (`noKeys`). So the socket refuses everyone (403) until login lands, and every post is refused until enrolment lands. The hub is tested with Go clients standing in for browsers.
 - **Not yet:** per-user rate limits (they belong in the hub, so every surface shares them).
 
+## 2026-12-10 · GitHub login stores only id, login and name
+
+- **The users table is GitHub-shaped:** `github_id` (unique, the identity), `login` and `name`, both mirrored on every sign-in, plus `remember_token`. Email, password and verification columns are gone. Nothing uses them, and data we don't hold can't leak.
+- **The avatar isn't stored.** GitHub serves it by id (`avatars.githubusercontent.com/u/{id}`), which CSP already allows.
+- **Scopes are Laravel Go's GitHub defaults,** `read:user user:email`, both read-only. `social.RedirectWith` can only add scopes, so `user:email` stays even though mesg never reads or stores the email. A test fails if the scope list changes.
+- **Matched by id only.** A returning user is found by `github_id`. If someone else later takes a renamed user's old login, they get a new account, not the old one (tested).
+- **Guests go straight to GitHub:** the redirect route is named `login`, so `auth.Authenticate` sends them there, and they land back on the page they wanted (default `/c/test`). Sign-ins use remember-me, so a session outlives Safari's 7-day IndexedDB wipe and key re-enrolment stays silent.
+- **Feature tests need `npm run build` first,** because Inertia pages are looked up in the Vite manifest. Remember this for CI.
+
 ## Open questions
 
 - **IRC-client users can't sign.** weechat/irssi users have no device key. Options: mark their messages unsigned, have the gateway sign with a per-user key it holds, or require mesg-aware clients. Decide in P2.

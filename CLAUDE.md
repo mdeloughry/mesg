@@ -38,7 +38,7 @@ Needs Go 1.27+, Node, Postgres and the Laravel CLI 0.5+ (older CLIs can't make G
 
 - First run: `cp .env.example .env`, set `DATABASE_URL`, `createdb mesg`, `npm install`, `laravel key:generate`, `laravel migrate`
 - Dev (server + queue worker + Vite, hot reload): `laravel dev`
-- Test: `go test ./...` (tests use throwaway `mesg_test_N` copies, so the DB user must be able to create databases)
+- Test: `npm run build` once (feature tests read the Vite manifest), then `go test ./...` (tests use throwaway `mesg_test_N` copies, so the DB user must be able to create databases)
 - Vet / format Go: `go vet ./...` / `gofmt -w .`
 - Frontend checks: `npm run types:check` and `npm run check`
 - Migrate: `laravel migrate` (migrations are forward-only)

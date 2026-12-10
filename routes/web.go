@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/channel"
+	"app/handlers/githublogin"
 	"app/handlers/node"
 	"app/handlers/socket"
 	"app/handlers/spike"
@@ -18,6 +19,12 @@ import (
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show)
 	route.Get("/.well-known/mesg-node", node.Key)
+
+	// Guests sent to "login" go straight to GitHub.
+	guests := route.Middleware(auth.RedirectIfAuthenticated{})
+	guests.Get("/auth/github/redirect", githublogin.Redirect).Name("login")
+	guests.Get("/auth/github/callback", githublogin.Callback)
+	route.Post("/logout", githublogin.Logout)
 
 	signedIn := route.Middleware(auth.Authenticate{})
 	signedIn.Get("/c/{channel}", channel.Show)

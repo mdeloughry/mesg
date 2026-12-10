@@ -45,7 +45,7 @@ func newChatter(t *testing.T, id int64, login string) chatter {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return chatter{user: models.User{ID: id, Name: login, GitHubID: &id, Login: &login}, key: key}
+	return chatter{user: models.User{ID: id, Name: login, GitHubID: id, Login: login}, key: key}
 }
 
 // approve approves exactly the keys it's given.
@@ -76,9 +76,7 @@ func serve(t *testing.T, users ...chatter) string {
 	keys := approve{}
 	for _, c := range users {
 		byName[c.user.Name] = &c.user
-		if c.user.GitHubID != nil {
-			keys[*c.user.GitHubID] = c.key.PublicKey()
-		}
+		keys[c.user.GitHubID] = c.key.PublicKey()
 	}
 	middleware := options.Middleware
 	options.Middleware = func(m *laravel.Middleware, cfg *config.Config) {
@@ -162,7 +160,7 @@ func connect(t *testing.T, url string, c chatter) (*websocket.Conn, frame) {
 	}
 	t.Cleanup(func() { conn.CloseNow() })
 	welcome := read(t, conn)
-	if welcome.Type != "welcome" || welcome.Channel != "#test" || welcome.You.UID != *c.user.GitHubID {
+	if welcome.Type != "welcome" || welcome.Channel != "#test" || welcome.You.UID != c.user.GitHubID {
 		t.Fatalf("first frame = %+v, want a welcome to #test", welcome)
 	}
 	return conn, welcome
@@ -173,7 +171,7 @@ func say(t *testing.T, conn *websocket.Conn, c chatter, key ssh.Signer, body str
 	nonce := make([]byte, protocol.NonceSize)
 	rand.Read(nonce)
 	m := protocol.Message{
-		V: 1, Channel: "#test", UID: *c.user.GitHubID, ClientTime: time.Now().UnixMilli(),
+		V: 1, Channel: "#test", UID: c.user.GitHubID, ClientTime: time.Now().UnixMilli(),
 		Nonce: nonce, Kind: protocol.KindMsg, Body: body,
 	}
 	sig, err := protocol.Sign(m.Signed(), key)
@@ -264,7 +262,6 @@ func TestSocketResumesAfterSeq(t *testing.T) {
 
 func TestSocketRefusals(t *testing.T) {
 	alice := newChatter(t, 583231, "alice")
-	unlinked := chatter{user: models.User{ID: 7, Name: "unlinked"}, key: alice.key}
 	url := serve(t, alice)
 
 	cases := []struct {
@@ -288,11 +285,4 @@ func TestSocketRefusals(t *testing.T) {
 		})
 	}
 
-	t.Run("no GitHub account", func(t *testing.T) {
-		url := serve(t, alice, unlinked)
-		_, res, err := dial(t, url, "unlinked", nil)
-		if err == nil || res == nil || res.StatusCode != http.StatusForbidden {
-			t.Fatalf("status = %v, want 403", res)
-		}
-	})
 }
